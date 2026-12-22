@@ -1,0 +1,60 @@
+name: Tracking Reminder Test Build
+
+on:
+  push:
+    branches:
+      - test/tracking-reminder-build
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build runnable NINA
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout repository
+      uses: nschloe/action-cached-lfs-checkout@v1
+      with:
+        submodules: recursive
+
+    - name: Setup .NET SDK
+      uses: actions/setup-dotnet@v4
+      with:
+        global-json-file: global.json
+
+    - name: Restore NuGet packages
+      run: dotnet restore NINA.sln
+
+    - name: Publish NINA
+      run: .github/scripts/publish-application.ps1 -Configuration Release -Mode ReadyToRun -OutputDirectory "$env:RUNNER_TEMP\nina-publish"
+
+    - name: Check published files
+      shell: pwsh
+      run: |
+        $dir = "$env:RUNNER_TEMP\nina-publish"
+        foreach ($file in 'NINA.exe', 'coreclr.dll', 'External\x64\SOFA\SOFAlib.dll', 'External\x64\NOVAS\NOVAS31lib.dll', 'External\x64\ASI\ASICamera2.dll') {
+          $item = Get-Item (Join-Path $dir $file) -ErrorAction Continue
+          if ($item) { "$file $($item.Length)" } else { "MISSING $file" }
+        }
+        $pointers = Get-ChildItem $dir -Recurse -Filter *.dll | Where-Object Length -lt 200
+        "LFS pointers left: $($pointers.Count)"
+        if ($pointers.Count -gt 0) { exit 1 }
+        "Files: $((Get-ChildItem $dir -Recurse -File).Count)"
+
+    - name: Start NINA briefly
+      shell: pwsh
+      run: |
+        $p = Start-Process "$env:RUNNER_TEMP\nina-publish\NINA.exe" -PassThru
+        Start-Sleep -Seconds 40
+        if ($p.HasExited) { "NINA exited with $($p.ExitCode)"; $failed = $true } else { "NINA is running, window: '$($p.MainWindowTitle)'"; Stop-Process -Id $p.Id }
+        Get-ChildItem "$env:LOCALAPPDATA\NINA\Logs" -ErrorAction SilentlyContinue | Get-Content -Tail 40
+        if ($failed) { exit 1 }
+
+    - name: Upload test build
+      uses: actions/upload-artifact@v4
+      with:
+        name: NINA-tracking-reminder-test
+        path: ${{ runner.temp }}/nina-publish
+        retention-days: 30
