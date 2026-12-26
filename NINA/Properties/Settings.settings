@@ -3,7 +3,7 @@
   <Profiles />
   <Settings>
     <Setting Name="DatabaseLocation" Type="System.String" Scope="User">
-      <Value Profile="(Default)">%localappdata%\NINA\NINA.sqlite</Value>
+      <Value Profile="(Default)">%localappdata%\NINA-TrackingTest\NINA.sqlite</Value>
     </Setting>
     <Setting Name="UpdateSettings" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">True</Value>

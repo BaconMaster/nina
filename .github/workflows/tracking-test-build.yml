@@ -28,13 +28,13 @@ jobs:
       run: dotnet restore NINA.sln
 
     - name: Publish NINA
-      run: .github/scripts/publish-application.ps1 -Configuration Release -Mode ReadyToRun -OutputDirectory "$env:RUNNER_TEMP\nina-publish"
+      run: .github/scripts/publish-application.ps1 -Configuration Release -Mode ReadyToRun -OutputDirectory "$env:RUNNER_TEMP\bundle\NINA"
 
     - name: Check published files
       shell: pwsh
       run: |
-        $dir = "$env:RUNNER_TEMP\nina-publish"
-        foreach ($file in 'NINA.exe', 'coreclr.dll', 'External\x64\SOFA\SOFAlib.dll', 'External\x64\NOVAS\NOVAS31lib.dll', 'External\x64\ASI\ASICamera2.dll') {
+        $dir = "$env:RUNNER_TEMP\bundle\NINA"
+        foreach ($file in 'NINA.exe', 'coreclr.dll', 'External\x64\SOFA\SOFA_2023_10_11.dll', 'External\x64\NOVAS\NOVAS31lib.dll', 'External\x64\ASI\ASICamera2.dll') {
           $item = Get-Item (Join-Path $dir $file) -ErrorAction Continue
           if ($item) { "$file $($item.Length)" } else { "MISSING $file" }
         }
@@ -43,18 +43,48 @@ jobs:
         if ($pointers.Count -gt 0) { exit 1 }
         "Files: $((Get-ChildItem $dir -Recurse -File).Count)"
 
-    - name: Start NINA briefly
+    - name: Check that the test copy leaves an installed NINA's data alone
       shell: pwsh
       run: |
-        $p = Start-Process "$env:RUNNER_TEMP\nina-publish\NINA.exe" -PassThru
+        $bundle = "$env:RUNNER_TEMP\bundle"
+        Copy-Item '.github\tracking-test\Start tracking test.cmd' $bundle
+        $installed = "$env:LOCALAPPDATA\NINA"
+        $test = "$env:LOCALAPPDATA\NINA-TrackingTest"
+        $documents = [Environment]::GetFolderPath('MyDocuments')
+
+        # A first start creates a profile, which then plays the installed simulator profile
+        $p = Start-Process "$bundle\NINA\NINA.exe" -PassThru
+        Start-Sleep -Seconds 30
+        if ($p.HasExited) { throw "NINA exited with $($p.ExitCode)" }
+        Stop-Process -Id $p.Id
+        Wait-Process -Id $p.Id -ErrorAction SilentlyContinue
+        if (Test-Path $installed) { throw "The test copy created $installed" }
+        if (Test-Path "$documents\N.I.N.A") { throw 'The test copy used the installed documents folder' }
+
+        $source = Get-ChildItem "$test\Profiles" -Filter *.profile | Select-Object -First 1
+        New-Item -ItemType Directory "$installed\Profiles" | Out-Null
+        [xml]$xml = Get-Content -LiteralPath $source.FullName -Raw
+        $xml.DocumentElement.SelectSingleNode("*[local-name()='Name']").InnerText = 'Simulator (no real equipment)'
+        $xml.Save("$installed\Profiles\$($source.Name)")
+        Remove-Item $test -Recurse -Force
+        $before = Get-ChildItem $installed -Recurse -File | ForEach-Object { "$($_.FullName) $((Get-FileHash $_.FullName).Hash) $($_.LastWriteTimeUtc.Ticks)" }
+
+        & "$bundle\Start tracking test.cmd"
         Start-Sleep -Seconds 40
-        if ($p.HasExited) { "NINA exited with $($p.ExitCode)"; $failed = $true } else { "NINA is running, window: '$($p.MainWindowTitle)'"; Stop-Process -Id $p.Id }
-        Get-ChildItem "$env:LOCALAPPDATA\NINA\Logs" -ErrorAction SilentlyContinue | Get-Content -Tail 40
-        if ($failed) { exit 1 }
+        $p = Get-Process NINA -ErrorAction Stop
+        "NINA is running, window: '$($p.MainWindowTitle)'"
+        Get-ChildItem "$test\Logs" | Get-Content | Select-String 'rofile|ERROR' | Select-Object -First 20
+        Stop-Process -Id $p.Id
+        if (-not (Test-Path "$test\Profiles\$($source.Name)")) { throw 'The simulator profile was not copied' }
+        "Test profiles: $((Get-ChildItem "$test\Profiles" -Filter *.profile).Name -join ', ')"
+
+        $after = Get-ChildItem $installed -Recurse -File | ForEach-Object { "$($_.FullName) $((Get-FileHash $_.FullName).Hash) $($_.LastWriteTimeUtc.Ticks)" }
+        if (Compare-Object @($before) @($after)) { throw "The installed NINA's files changed" }
+        "Installed NINA's files unchanged: $(@($after).Count)"
 
     - name: Upload test build
       uses: actions/upload-artifact@v4
       with:
         name: NINA-tracking-reminder-test
-        path: ${{ runner.temp }}/nina-publish
+        path: ${{ runner.temp }}/bundle
         retention-days: 30

@@ -35,13 +35,13 @@ namespace NINA.Profile {
         [OnDeserialized]
         public void OnDeserialized(StreamingContext context) {
             if (!Directory.Exists(DefaultSequenceFolder)) {
-                DefaultSequenceFolder = Path.Combine(System.Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "N.I.N.A");
+                DefaultSequenceFolder = Path.Combine(System.Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "N.I.N.A-TrackingTest");
             }
             if (!Directory.Exists(SequencerTemplatesFolder)) {
-                SequencerTemplatesFolder = Path.Combine(System.Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "N.I.N.A", "Templates");
+                SequencerTemplatesFolder = Path.Combine(System.Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "N.I.N.A-TrackingTest", "Templates");
             }
             if (!Directory.Exists(SequencerTargetsFolder)) {
-                SequencerTargetsFolder = Path.Combine(System.Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "N.I.N.A", "Targets");
+                SequencerTargetsFolder = Path.Combine(System.Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "N.I.N.A-TrackingTest", "Targets");
             }
             if (!File.Exists(TemplatePath)) {
                 TemplatePath = string.Empty;
@@ -57,11 +57,11 @@ namespace NINA.Profile {
             warmCamAtSequenceEnd = false;
             templatePath = string.Empty;
             estimatedDownloadTime = TimeSpan.FromSeconds(0);
-            DefaultSequenceFolder = Path.Combine(System.Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "N.I.N.A");
+            DefaultSequenceFolder = Path.Combine(System.Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "N.I.N.A-TrackingTest");
             closeDomeShutterAtSequenceEnd = true;
             parkDomeAtSequenceEnd = true;
-            templateFolder = Path.Combine(System.Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "N.I.N.A", "Templates");
-            targetsFolder = Path.Combine(System.Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "N.I.N.A", "Targets");
+            templateFolder = Path.Combine(System.Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "N.I.N.A-TrackingTest", "Templates");
+            targetsFolder = Path.Combine(System.Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "N.I.N.A-TrackingTest", "Targets");
             startupSequenceTemplate = string.Empty;
             unparMountAtSequenceStart = true;
             collapseSequencerTemplatesByDefault = false;

@@ -386,7 +386,7 @@ namespace NINA.ViewModel {
 
         [RelayCommand]
         private void OpenLogFolder(object obj) {
-            var path = Environment.ExpandEnvironmentVariables(@"%LOCALAPPDATA%\NINA\Logs");
+            var path = Environment.ExpandEnvironmentVariables(@"%LOCALAPPDATA%\NINA-TrackingTest\Logs");
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }
 
