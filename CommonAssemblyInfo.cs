@@ -17,7 +17,7 @@ using System.Reflection;
 // General Information about an assembly is controlled through the following
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyCompany("")]
+[assembly: AssemblyCompany("NINA-TrackingTest")]
 [assembly: AssemblyCopyright("Copyright ©  2016 - 2026 Stefan Berg and the N.I.N.A. contributors")]
 [assembly: AssemblyProduct("N.I.N.A. - Nighttime Imaging 'N' Astronomy")]
 [assembly: AssemblyTrademark("")]

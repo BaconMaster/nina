@@ -58,7 +58,7 @@ jobs:
         if ($p.HasExited) { throw "NINA exited with $($p.ExitCode)" }
         Stop-Process -Id $p.Id
         Wait-Process -Id $p.Id -ErrorAction SilentlyContinue
-        if (Test-Path $installed) { throw "The test copy created $installed" }
+        if (Test-Path $installed) { Get-ChildItem $installed -Recurse | ForEach-Object FullName; throw "The test copy created $installed" }
         if (Test-Path "$documents\N.I.N.A") { throw 'The test copy used the installed documents folder' }
 
         $source = Get-ChildItem "$test\Profiles" -Filter *.profile | Select-Object -First 1
@@ -66,6 +66,9 @@ jobs:
         [xml]$xml = Get-Content -LiteralPath $source.FullName -Raw
         $xml.DocumentElement.SelectSingleNode("*[local-name()='Name']").InnerText = 'Simulator (no real equipment)'
         $xml.Save("$installed\Profiles\$($source.Name)")
+        $text = [IO.File]::ReadAllText("$installed\Profiles\$($source.Name)").Replace('-TrackingTest', '')
+        [IO.File]::WriteAllText("$installed\Profiles\$($source.Name)", $text)
+        "Installed folders in the profile: $([regex]::Matches($text, '(AppData\\Local\\NINA|N\.I\.N\.A)[\\<]').Count)"
         Remove-Item $test -Recurse -Force
         $before = Get-ChildItem $installed -Recurse -File | ForEach-Object { "$($_.FullName) $((Get-FileHash $_.FullName).Hash) $($_.LastWriteTimeUtc.Ticks)" }
 
@@ -76,6 +79,10 @@ jobs:
         Get-ChildItem "$test\Logs" | Get-Content | Select-String 'rofile|ERROR' | Select-Object -First 20
         Stop-Process -Id $p.Id
         if (-not (Test-Path "$test\Profiles\$($source.Name)")) { throw 'The simulator profile was not copied' }
+        $text = [IO.File]::ReadAllText("$test\Profiles\$($source.Name)")
+        if ($text -match '(AppData\\Local\\NINA|\\N\.I\.N\.A)[\\<]') { throw "The copied profile still points at an installed folder: $($Matches[0])" }
+        if ($text -notmatch 'Simulator \(no real equipment\)') { throw 'The copied profile has the wrong name' }
+        if (Test-Path "$documents\N.I.N.A") { throw 'The test copy used the installed documents folder' }
         "Test profiles: $((Get-ChildItem "$test\Profiles" -Filter *.profile).Name -join ', ')"
 
         $after = Get-ChildItem $installed -Recurse -File | ForEach-Object { "$($_.FullName) $((Get-FileHash $_.FullName).Hash) $($_.LastWriteTimeUtc.Ticks)" }

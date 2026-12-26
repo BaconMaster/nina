@@ -17,7 +17,10 @@ if not errorlevel 1 (
 if not exist "%TARGET%" mkdir "%TARGET%"
 for /f "delims=" %%F in ('findstr /m /c:"%PROFILENAME%" "%SOURCE%\*.profile" 2^>nul') do (
     set "ID=%%~nF"
-    if not exist "%TARGET%\%%~nxF" copy "%%F" "%TARGET%\" >nul
+    if not exist "%TARGET%\%%~nxF" (
+        rem Copy the profile and point its data folders at the test copy's own ones
+        powershell -NoProfile -Command "$t = [IO.File]::ReadAllText('%%F'); $t = $t -replace '(\\AppData\\Local\\NINA|\\N\.I\.N\.A)(?=[\\<])', '$1-TrackingTest'; [IO.File]::WriteAllText('%TARGET%\%%~nxF', $t)"
+    )
 )
 
 if not defined ID (
