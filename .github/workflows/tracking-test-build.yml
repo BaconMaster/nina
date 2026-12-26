@@ -78,6 +78,8 @@ jobs:
         "NINA is running, window: '$($p.MainWindowTitle)'"
         Get-ChildItem "$test\Logs" | Get-Content | Select-String 'rofile|ERROR' | Select-Object -First 20
         Stop-Process -Id $p.Id
+        Wait-Process -Id $p.Id -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 2
         if (-not (Test-Path "$test\Profiles\$($source.Name)")) { throw 'The simulator profile was not copied' }
         $text = [IO.File]::ReadAllText("$test\Profiles\$($source.Name)")
         if ($text -match '(AppData\\Local\\NINA|\\N\.I\.N\.A)[\\<]') { throw "The copied profile still points at an installed folder: $($Matches[0])" }
